@@ -1,0 +1,52 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client" 
+  output   = "../src/generated/prisma" 
+}
+
+model User {
+  id                 String              @id @default(uuid())
+  email              String              @unique
+  password           String
+  role               Role                @default(CUSTOMER)
+  isEmailVerified    Boolean             @default(false) 
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  verificationTokens VerificationToken[] 
+  refreshTokens     RefreshToken[]
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+
+model VerificationToken {
+  id        String   @id @default(uuid())
+  token      String  @unique
+  userId    String  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family    String   @default(uuid())
+  isRevoked Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRevoked])
+  @@index([family])
+  @@index([expiresAt])
+}
+
